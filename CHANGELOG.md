@@ -1,8 +1,16 @@
 # Changelog
 
-## [Unreleased](https://github.com/OpenVoiceOS/ovos-document-chunkers/tree/HEAD)
+## [0.1.3a5](https://github.com/OpenVoiceOS/ovos-document-chunkers/tree/0.1.3a5) (2026-12-22)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-document-chunkers/compare/0.1.2a6...HEAD)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-document-chunkers/compare/0.1.3a1...0.1.3a5)
+
+**Merged pull requests:**
+
+- chore\(ci\): drop the broken Dependabot config [\#22](https://github.com/OpenVoiceOS/ovos-document-chunkers/pull/22) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [0.1.3a1](https://github.com/OpenVoiceOS/ovos-document-chunkers/tree/0.1.3a1) (2026-09-26)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-document-chunkers/compare/0.1.2a6...0.1.3a1)
 
 **Merged pull requests:**
 
