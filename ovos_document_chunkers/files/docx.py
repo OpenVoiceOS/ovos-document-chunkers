@@ -19,6 +19,10 @@ class DOCxSentenceSplitter(AbstractTextDocumentChunker):
 
     Attributes:
         config (Dict): Configuration dictionary for the splitter.
+                       ``min_words`` (default 5): a paragraph with fewer words
+                       of four or more letters is left out. 0 keeps each paragraph.
+                       ``min_line_words`` (default 4): a line with fewer words
+                       is left out.
     """
 
     def __init__(self, config: Optional[Dict] = None):
@@ -43,9 +47,10 @@ class DOCxSentenceSplitter(AbstractTextDocumentChunker):
         Returns:
             Iterable[str]: An iterable of sentences that are derived from the DOC text.
         """
+        min_line_words = self.config.get("min_line_words", 4)
         for chunk in self.splitter.chunk(data):
             for p in chunk.split("\n"):
-                if len(p.split()) > 3:
+                if p.strip() and len(p.split()) >= min_line_words:
                     yield p.strip()
 
 
@@ -57,6 +62,8 @@ class DOCxParagraphSplitter(AbstractTextDocumentChunker):
 
     Attributes:
         config (Dict): Configuration dictionary for the splitter.
+                       ``min_words`` (default 5): a paragraph with fewer words
+                       of four or more letters is left out. 0 keeps each paragraph.
     """
 
     def __init__(self, config: Optional[Dict] = None):
@@ -80,7 +87,7 @@ class DOCxParagraphSplitter(AbstractTextDocumentChunker):
         Returns:
             Iterable[str]: An iterable of paragraphs extracted from the DOC text.
         """
-        for chunk in parse_docx(data):
+        for chunk in parse_docx(data, min_words=self.config.get("min_words", 5)):
             yield chunk
 
 
@@ -116,8 +123,8 @@ def parse_docx(path: str,
                                           Defaults to an empty list.
         stop_words (Optional[List[str]]): A list of words to ignore in the word count.
                                            Defaults to an empty list.
-        min_words (int): The minimum number of words a chunk must contain
-                         to be yielded. Defaults to 5.
+        min_words (int): The minimum number of words of four or more letters
+                         a chunk must contain to be yielded. Defaults to 5.
 
     Returns:
         Iterable[str]: An iterable of cleaned text chunks extracted from the DOC.
@@ -139,7 +146,7 @@ def parse_docx(path: str,
         lnorm = " ".join(words)
         if any([w in chunk.lower() for w in bad_words]):
             continue
-        elif len(lnorm.split()) < min_words:
+        elif not chunk.strip() or len(lnorm.split()) < min_words:
             continue
         yield chunk.strip()
 
