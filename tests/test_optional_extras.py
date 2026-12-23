@@ -44,15 +44,16 @@ def docx(tmp_path):
 
 
 def make_pdf(path, text):
+    stream = f"BT /F1 12 Tf 72 700 Td ({text}) Tj ET"
     objects = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
                "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R"
                "/Resources<</Font<</F1 5 0 R>>>>>>",
-               f"<</Length {len(text) + 33}>>stream\nBT /F1 12 Tf 72 700 Td ({text}) Tj ET\nendstream",
-               "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+               f"<</Length {len(stream)}>>\nstream\n{stream}\nendstream",
+               "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>"]
     out, offsets = b"%PDF-1.4\n", []
     for i, obj in enumerate(objects, 1):
         offsets.append(len(out))
-        out += f"{i} 0 obj{obj}endobj\n".encode()
+        out += f"{i} 0 obj\n{obj}\nendobj\n".encode()
     xref = len(out)
     out += b"xref\n0 6\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % o for o in offsets)
     path.write_bytes(out + b"trailer<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % xref)
@@ -110,6 +111,7 @@ def test_given_model_needs_no_extra(no_extras, splitter):
 
 
 def test_pdf_extra_reads_a_pdf(tmp_path):
+    """textract runs ``pdftotext`` when it is installed, and pdfminer when it is not."""
     path = make_pdf(tmp_path / "sample.pdf", SENTENCE)
     assert list(PDFParagraphSplitter().chunk(path)) == [SENTENCE]
 
