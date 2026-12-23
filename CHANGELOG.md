@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0a1](https://github.com/OpenVoiceOS/ovos-document-chunkers/tree/1.0.0a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-document-chunkers/compare/0.1.3a5...1.0.0a1)
+
+**Breaking changes:**
+
+- feat!: make textract and wtpsplit optional extras [\#28](https://github.com/OpenVoiceOS/ovos-document-chunkers/pull/28) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.1.3a5](https://github.com/OpenVoiceOS/ovos-document-chunkers/tree/0.1.3a5) (2026-12-22)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-document-chunkers/compare/0.1.3a1...0.1.3a5)
