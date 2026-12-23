@@ -7,7 +7,7 @@ LONG = "The quick brown foxes jumped over several sleeping hounds yesterday."
 TEXT = f"{LONG}\n\nLisbon is the capital of Portugal.\n\n \n\n12\nof 30 pages in all\n"
 
 
-@pytest.fixture(params=[("pdf", "PDF", "read_text"), ("doc", "DOC", "read_text"), ("docx", "DOCx", "read_docx")],
+@pytest.fixture(params=[("pdf", "PDF", "read_pdf"), ("doc", "DOC", "read_text"), ("docx", "DOCx", "read_docx")],
                 ids=lambda p: p[0])
 def splitters(request, monkeypatch):
     """The paragraph and the sentence splitter of one format, over TEXT."""

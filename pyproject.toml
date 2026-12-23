@@ -28,8 +28,8 @@ dependencies = [
 
 [project.optional-dependencies]
 # textract-py3 and wtpsplit bring GPL and LGPL packages, so neither is a
-# default dependency
-pdf = ["textract-py3"]
+# default dependency, and the pdf extra does not use textract-py3
+pdf = ["pdfminer.six>=20251230"]
 doc = ["textract-py3"]
 wtpsplit = ["wtpsplit"]
 test = [

@@ -1,0 +1,143 @@
+import re
+import unicodedata
+from typing import Iterable, Iterator, List
+
+from pdfminer.converter import PDFPageAggregator
+from pdfminer.layout import (LAParams, LTChar, LTFigure, LTLayoutContainer, LTPage, LTTextBox, LTTextLine,
+                             LTTextLineHorizontal)
+from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
+from pdfminer.pdfpage import PDFPage
+from pdfminer.utils import Plane
+
+# A line is matched as a string of classes: L left to right, R right to left, N digit,
+# S sign inside a number, ( and ) brackets, and a space for the rest
+CLASSES = {"L": "L", "R": "R", "AL": "R", "EN": "N", "AN": "N", "CS": "S", "ES": "S", "ET": "S"}
+CLASSES_OF_BRACKETS = {"(": "(", "[": "(", "{": "(", ")": ")", "]": ")", "}": ")"}
+# A run has a bracket only together with its partner
+RTL_RUN = re.compile(r"R(?:(?:[RNS ]|\([RNS ]*\))*(?:R|\([RNS ]*\)))?")
+# This one matches a line that is turned around, so a closing bracket comes first
+LTR_RUN = re.compile(r"L(?:(?:[LNS ]|\)[LNS ]*\()*(?:[LN]|\)[LNS ]*\())?|N(?:[NS]*N)?")
+MIRROR = str.maketrans("()[]{}<>«»", ")(][}{><»«")
+# the glyph forms of Hebrew and Arabic letters
+GLYPH_FORMS = re.compile("[\ufb1d-\ufdff\ufe70-\ufefc]+")
+
+
+def read_text(path: str) -> str:
+    """Return the text of a PDF with an empty line between two text blocks."""
+    text = "\n".join("".join(map(_line_text, block)) for page in _pages(path) for block in _text_blocks(page))
+    # a word that is hyphenated at the end of a line becomes whole again
+    return re.sub(r"(?<=[^\W\d_])-\n([^\W\d_]\S*) ?",
+                  lambda m: f"{m[1]}\n" if m[1][0].islower() else m[0], text)
+
+
+class _WholeLines(LTLayoutContainer):
+    """pdfminer ends a line where the file writes the next words later, such as words in bold."""
+
+    def group_objects(self, laparams: LAParams, objs: Iterable[LTChar]) -> Iterator[LTTextLine]:
+        pieces = [line for line in super().group_objects(laparams, objs) if line.width > 0 and line.height > 0]
+        plane = Plane(self.bbox)
+        plane.extend(pieces)
+        following = {}
+        for piece in pieces:
+            # wider than a space between words and narrower than the space between columns
+            gap = piece.height / 2
+            right = [p for p in plane.find((piece.x1 - gap, piece.y0, piece.x1 + gap, piece.y1))
+                     if abs(p.x0 - piece.x1) < gap and p.x0 > piece.x0
+                     and p.voverlap(piece) > min(p.height, piece.height) * laparams.line_overlap]
+            if right:
+                following[piece] = min(right, key=lambda p: p.x0)
+        starts = set(pieces) - set(following.values())
+        used = set()
+        for piece in pieces:
+            if piece not in starts:
+                continue
+            line = LTTextLineHorizontal(laparams.word_margin)
+            while piece is not None and piece not in used:
+                used.add(piece)
+                for char in piece:
+                    if isinstance(char, LTChar):
+                        line.add(char)
+                piece = following.get(piece)
+            yield line
+
+
+class _Page(_WholeLines, LTPage):
+    pass
+
+
+class _Figure(_WholeLines, LTFigure):
+    pass
+
+
+class _Reader(PDFPageAggregator):
+    def begin_page(self, page, ctm):
+        super().begin_page(page, ctm)
+        self.cur_item = _Page(self.cur_item.pageid, self.cur_item.bbox)
+
+    def begin_figure(self, name, bbox, matrix):
+        super().begin_figure(name, bbox, matrix)
+        self.cur_item = _Figure(name, bbox, self.cur_item.matrix)
+
+
+def _pages(path: str) -> Iterator[LTPage]:
+    resources = PDFResourceManager()
+    # all_texts: some files hold each page as one figure
+    reader = _Reader(resources, laparams=LAParams(all_texts=True))
+    interpreter = PDFPageInterpreter(resources, reader)
+    with open(path, "rb") as file:
+        for page in PDFPage.get_pages(file):
+            interpreter.process_page(page)
+            yield reader.get_result()
+
+
+def _text_blocks(container: LTLayoutContainer) -> Iterator[LTTextBox]:
+    for item in container:
+        if isinstance(item, LTTextBox):
+            yield item
+        elif isinstance(item, LTFigure):
+            yield from _text_blocks(item)
+
+
+def _line_text(line: LTTextLine) -> str:
+    """Return a line in reading order.
+
+    pdfminer returns the letters from left to right, which turns Arabic and Hebrew around.
+    """
+    text = line.get_text()
+    if not any(unicodedata.bidirectional(c) in ("R", "AL") for c in text):
+        return text
+    letters = _letters(line)
+    classes = "".join(CLASSES_OF_BRACKETS.get(c) or CLASSES.get(unicodedata.bidirectional(c[0]), " ")
+                      for c in letters)
+    if classes.count("R") >= classes.count("L"):
+        letters = _turned(letters, classes)
+    else:
+        for run in RTL_RUN.finditer(classes):
+            letters[run.start():run.end()] = _turned(letters[run.start():run.end()], run.group())
+    return GLYPH_FORMS.sub(lambda m: unicodedata.normalize("NFKC", m[0]), "".join(letters)).strip() + "\n"
+
+
+def _turned(letters: List[str], classes: str) -> List[str]:
+    """Turn letters around, but keep the order of numbers and of left-to-right words."""
+    letters = [c.translate(MIRROR) for c in reversed(letters)]
+    for run in LTR_RUN.finditer(classes[::-1]):
+        letters[run.start():run.end()] = [c.translate(MIRROR) for c in reversed(letters[run.start():run.end()])]
+    return letters
+
+
+def _letters(line: LTTextLine) -> List[str]:
+    """Return the letters from left to right, each with its combining marks, and the spaces between words."""
+    chars = sorted((c for c in line if isinstance(c, LTChar) and c.get_text()), key=lambda c: c.x0 + c.x1)
+    letters = [[c, c.get_text()] for c in chars if not unicodedata.combining(c.get_text()[0])]
+    for mark in chars:
+        if letters and unicodedata.combining(mark.get_text()[0]):
+            nearest = min(letters, key=lambda n: abs(n[0].x0 + n[0].x1 - mark.x0 - mark.x1))
+            nearest[1] += mark.get_text()
+    out, end = [], None
+    for char, text in letters:
+        gap = end is not None and char.x0 - end > line.word_margin * max(char.width, char.height)
+        if gap and not text.isspace() and not out[-1].isspace():
+            out.append(" ")
+        out.append(text)
+        end = char.x1
+    return out

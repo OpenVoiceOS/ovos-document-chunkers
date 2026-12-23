@@ -27,7 +27,7 @@ The default install reads plain text, Markdown, HTML and DOCX, and includes the 
 
 | Extra      | Adds                        | Also needs                                             |
 | ---------- | --------------------------- | ------------------------------------------------------ |
-| `pdf`      | the PDF splitters           | nothing; uses `pdftotext` when it is installed         |
+| `pdf`      | the PDF splitters           | nothing                                                |
 | `doc`      | the Microsoft DOC splitters | the `antiword` program                                 |
 | `wtpsplit` | the SaT and WtP segmenters  | `torch`; the WtP BERT models use `onnxruntime` instead |
 
@@ -35,7 +35,7 @@ The default install reads plain text, Markdown, HTML and DOCX, and includes the 
 pip install 'ovos-document-chunkers[pdf,doc]'
 ```
 
-A splitter without its extra raises an `ImportError` that names the extra. `pdf` and `doc` install `textract-py3`, which brings GPL and LGPL packages (`extract-msg`, `pcodedmp`, `rtfde`). `wtpsplit` brings an LGPL package (`mosestokenizer`).
+A splitter without its extra raises an `ImportError` that names the extra. `pdf` installs `pdfminer.six`, which has an MIT licence. `doc` installs `textract-py3`, which brings GPL and LGPL packages (`extract-msg`, `pcodedmp`, `rtfde`). `wtpsplit` brings an LGPL package (`mosestokenizer`).
 
 ## Text Segmenters
 
