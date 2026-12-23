@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0a1](https://github.com/OpenVoiceOS/ovos-document-chunkers/tree/1.1.0a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-document-chunkers/compare/1.0.0a1...1.1.0a1)
+
+**Merged pull requests:**
+
+- feat: config keys for the short-text limits of the file splitters [\#31](https://github.com/OpenVoiceOS/ovos-document-chunkers/pull/31) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.0a1](https://github.com/OpenVoiceOS/ovos-document-chunkers/tree/1.0.0a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-document-chunkers/compare/0.1.3a5...1.0.0a1)
