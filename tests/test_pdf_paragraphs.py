@@ -83,8 +83,34 @@ def test_a_hyphenated_word_becomes_whole(tmp_path):
     ("the word םלוע בוט (hello)", "the word טוב עולם (hello)"),
     ("the text בוט 2024 םולש is long", "the text שלום 2024 טוב is long"),
     ("one (two) three םלוע בוט םולש רקוב", "בוקר שלום טוב עולם one (two) three"),
+    # The page order of these is the one of the Unicode Bidirectional Algorithm
+    ("לארשיל העיגה COVID-19 תפגמ", "מגפת COVID-19 הגיעה לישראל"),
+    ("לארשיל העיגה MP3 תפגמ", "מגפת MP3 הגיעה לישראל"),
+    ("לארשיל העיגה Windows 10 תפגמ", "מגפת Windows 10 הגיעה לישראל"),
+    ("לארשיל העיגה SIMATIC S7-1500 תפגמ", "מגפת SIMATIC S7-1500 הגיעה לישראל"),
+    ("לארשיל העיגה 25% תפגמ", "מגפת 25% הגיעה לישראל"),
+    ("לארשיל העיגה $25 תפגמ", "מגפת $25 הגיעה לישראל"),
+    ("לארשיל העיגה 1939-1945 תפגמ", "מגפת 1939-1945 הגיעה לישראל"),
+    ("לארשיל העיגה (Smith et al., 2019) תפגמ", "מגפת (Smith et al., 2019) הגיעה לישראל"),
+    ("ةنيدملا ىلا COVID-19 لصو", "وصل COVID-19 الى المدينة"),
+    ("ةنيدملا ىلا MP3 لصو", "وصل MP3 الى المدينة"),
+    ("ةنيدملا ىلا %25 لصو", "وصل 25% الى المدينة"),
+    ("ةنيدملا ىلا 25$ لصو", "وصل $25 الى المدينة"),
+    ("ةنيدملا ىلا 1945-1939 لصو", "وصل 1939-1945 الى المدينة"),
+    ("ةنيدملا ىلا (Smith et al., 2019) لصو", "وصل (Smith et al., 2019) الى المدينة"),
+    # From BidiCharacterTest-17.0.0.txt, "Examples from UAX #9", direction 1. © 2025 Unicode, Inc.,
+    # Unicode License v3, https://www.unicode.org/terms_of_use.html
+    ("גבא (جبا def) abc", "abc (def ابج) אבג"),
+    ("abc (جبا def) גבא", "אבג (def ابج) abc"),
+    ("גבא (def جبا) abc", "abc (ابج def) אבג"),
+    ("abc (def جبا) גבא", "אבג (ابج def) abc"),
 ])
 def test_right_to_left_text_is_in_reading_order(tmp_path, shown, read):
     content, glyphs = drawn(shown)
     path = write_pdf(tmp_path / "a.pdf", content, glyphs=glyphs)
     assert list(PDFParagraphSplitter({"min_words": 0}).chunk(path)) == [read]
+
+
+def test_a_glyph_without_a_unicode_value_is_left_out(tmp_path):
+    path = write_pdf(tmp_path / "a.pdf", "BT /F2 12 Tf 72 700 Td <0102ff0103> Tj ET", glyphs="abc")
+    assert list(PDFParagraphSplitter({"min_words": 0}).chunk(path)) == ["abac"]

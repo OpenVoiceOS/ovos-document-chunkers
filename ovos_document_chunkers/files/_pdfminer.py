@@ -9,14 +9,19 @@ from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
 from pdfminer.pdfpage import PDFPage
 from pdfminer.utils import Plane
 
-# A line is matched as a string of classes: L left to right, R right to left, N digit,
-# S sign inside a number, ( and ) brackets, and a space for the rest
-CLASSES = {"L": "L", "R": "R", "AL": "R", "EN": "N", "AN": "N", "CS": "S", "ES": "S", "ET": "S"}
-CLASSES_OF_BRACKETS = {"(": "(", "[": "(", "{": "(", ")": ")", "]": ")", "}": ")"}
+# A line is matched as a string of classes, from left to right on the page: L left to right,
+# R right to left, N digit, S sign inside a number, C sign beside a number such as a currency,
+# % percent, ( and ) brackets, and a space for the rest
+CLASSES = {"L": "L", "R": "R", "AL": "R", "EN": "N", "AN": "N", "CS": "S", "ES": "S", "ET": "C"}
+# In Arabic a hyphen or a currency sign is not part of the number: 1939-1945 stands on the page as 1945-1939
+CLASSES_OF_ARABIC = {**CLASSES, "ES": " ", "ET": " "}
+CLASSES_OF_SIGNS = {"(": "(", "[": "(", "{": "(", ")": ")", "]": ")", "}": ")", "%": "%", "٪": "%", "‰": "%"}
 # A run has a bracket only together with its partner
-RTL_RUN = re.compile(r"R(?:(?:[RNS ]|\([RNS ]*\))*(?:R|\([RNS ]*\)))?")
-# This one matches a line that is turned around, so a closing bracket comes first
-LTR_RUN = re.compile(r"L(?:(?:[LNS ]|\)[LNS ]*\()*(?:[LN]|\)[LNS ]*\())?|N(?:[NS]*N)?")
+RTL_RUN = re.compile(r"R(?:(?:[RNSC% ]|\([RNSC% ]*\))*(?:R|\([RNSC% ]*\)))?")
+NUMBER = "C?N(?:[NS]*N)?[C%]?"
+# Digits beside a left-to-right word belong to it, as in "COVID-19". Without a word, only the number
+# is a run, and a percent sign to its left comes after it in the text
+LTR_RUN = re.compile(rf"(?:{NUMBER}[NSC% ]*)?L(?:(?:[LNSC% ]|\([LNSC% ]*\))*(?:[LNC%]|\([LNSC% ]*\)))?|{NUMBER}")
 MIRROR = str.maketrans("()[]{}<>«»", ")(][}{><»«")
 # the glyph forms of Hebrew and Arabic letters
 GLYPH_FORMS = re.compile("[\ufb1d-\ufdff\ufe70-\ufefc]+")
@@ -78,6 +83,9 @@ class _Reader(PDFPageAggregator):
         super().begin_figure(name, bbox, matrix)
         self.cur_item = _Figure(name, bbox, self.cur_item.matrix)
 
+    def handle_undefined_char(self, font, cid):
+        return ""  # not "(cid:100)" for a letter that has no Unicode value
+
 
 def _pages(path: str) -> Iterator[LTPage]:
     resources = PDFResourceManager()
@@ -104,10 +112,12 @@ def _line_text(line: LTTextLine) -> str:
     pdfminer returns the letters from left to right, which turns Arabic and Hebrew around.
     """
     text = line.get_text()
-    if not any(unicodedata.bidirectional(c) in ("R", "AL") for c in text):
+    types = {unicodedata.bidirectional(c) for c in text}
+    if not types & {"R", "AL"}:
         return text
     letters = _letters(line)
-    classes = "".join(CLASSES_OF_BRACKETS.get(c) or CLASSES.get(unicodedata.bidirectional(c[0]), " ")
+    of_types = CLASSES_OF_ARABIC if "AL" in types else CLASSES
+    classes = "".join(CLASSES_OF_SIGNS.get(c) or of_types.get(unicodedata.bidirectional(c[0]), " ")
                       for c in letters)
     if classes.count("R") >= classes.count("L"):
         letters = _turned(letters, classes)
@@ -119,10 +129,12 @@ def _line_text(line: LTTextLine) -> str:
 
 def _turned(letters: List[str], classes: str) -> List[str]:
     """Turn letters around, but keep the order of numbers and of left-to-right words."""
-    letters = [c.translate(MIRROR) for c in reversed(letters)]
-    for run in LTR_RUN.finditer(classes[::-1]):
-        letters[run.start():run.end()] = [c.translate(MIRROR) for c in reversed(letters[run.start():run.end()])]
-    return letters
+    out, end = [], len(letters)
+    for run in reversed(list(LTR_RUN.finditer(classes))):
+        out += [c.translate(MIRROR) for c in reversed(letters[run.end():end])]
+        out += letters[run.start():run.end()]
+        end = run.start()
+    return out + [c.translate(MIRROR) for c in reversed(letters[:end])]
 
 
 def _letters(line: LTTextLine) -> List[str]:
