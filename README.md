@@ -23,6 +23,20 @@ Document Chunkers is a Python library that splits raw documents into sentences o
 pip install ovos-document-chunkers
 ```
 
+The default install reads plain text, Markdown, HTML and DOCX, and includes the PySBD segmenter. The other formats and segmenters are optional extras:
+
+| Extra      | Adds                        | Also needs                                             |
+| ---------- | --------------------------- | ------------------------------------------------------ |
+| `pdf`      | the PDF splitters           | nothing; uses `pdftotext` when it is installed         |
+| `doc`      | the Microsoft DOC splitters | the `antiword` program                                 |
+| `wtpsplit` | the SaT and WtP segmenters  | `torch`; the WtP BERT models use `onnxruntime` instead |
+
+```bash
+pip install 'ovos-document-chunkers[pdf,doc]'
+```
+
+A splitter without its extra raises an `ImportError` that names the extra. `pdf` and `doc` install `textract-py3`, which brings GPL and LGPL packages (`extract-msg`, `pcodedmp`, `rtfde`). `wtpsplit` brings an LGPL package (`mosestokenizer`).
+
 ## Text Segmenters
 
 ![img.png](img.png)
@@ -36,6 +50,8 @@ A text segmenter splits plain text into sentences or paragraphs. This library wr
 ### Usage
 
 #### Example: Using SaT for Sentence Segmentation
+
+SaT and WtP need the `wtpsplit` extra.
 
 ```python
 from ovos_document_chunkers import SaTSentenceSplitter
@@ -166,6 +182,8 @@ for paragraph in paragraphs:
 ```
 
 #### Example using PDFParagraphSplitter
+
+This splitter needs the `pdf` extra.
 
 ```python
 from ovos_document_chunkers import PDFParagraphSplitter

@@ -20,8 +20,6 @@ dependencies = [
     "quebra-frases",
     "markdown-to-json",
     "pysbd",
-    "wtpsplit",
-    "textract-py3",
     # every module under ovos_document_chunkers.files imports requests, and
     # files/__init__.py imports them all, so the subpackage did not import at
     # all on a clean install
@@ -29,8 +27,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# textract-py3 and wtpsplit bring GPL and LGPL packages, so neither is a
+# default dependency
+pdf = ["textract-py3"]
+doc = ["textract-py3"]
+wtpsplit = ["wtpsplit"]
 test = [
     "pytest",
+    "ovos-document-chunkers[pdf,doc]",
 ]
 
 [project.urls]

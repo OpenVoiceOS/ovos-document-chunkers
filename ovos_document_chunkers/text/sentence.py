@@ -4,6 +4,15 @@ from ovos_document_chunkers.base import AbstractTextDocumentChunker
 from quebra_frases import sentence_tokenize, paragraph_tokenize
 
 
+def _wtpsplit():
+    try:
+        import wtpsplit
+    except ImportError as e:
+        raise ImportError("The SaT and WtP splitters need an optional package. Install it with: "
+                          "pip install 'ovos-document-chunkers[wtpsplit]'") from e
+    return wtpsplit
+
+
 class RegexSentenceSplitter(AbstractTextDocumentChunker):
     """
     A sentence splitter that uses regex-based tokenization.
@@ -116,7 +125,6 @@ class SaTSentenceSplitter(AbstractTextDocumentChunker):
         """
         config = config or {"model": "sat-3l-sm"}
         super().__init__(config)
-        from wtpsplit import SaT
         self.model = self.config["model"]
         assert self.model in self.VALID_MODELS
 
@@ -124,7 +132,7 @@ class SaTSentenceSplitter(AbstractTextDocumentChunker):
         if splitter:
             self.splitter = splitter
         else:
-            self.splitter = SaT(self.model)
+            self.splitter = _wtpsplit().SaT(self.model)
             if cuda:
                 self.splitter.half().to("cuda")
 
@@ -173,11 +181,11 @@ class WtPSentenceSplitter(AbstractTextDocumentChunker):
         self.model = self.config["model"]
         assert self.model in self.VALID_MODELS
 
-        from wtpsplit import WtP
         cuda = self.config.get("use_cuda")
         if splitter:
             self.splitter = splitter
         else:
+            WtP = _wtpsplit().WtP
             if "bert" in self.model and self.config.get("use_onnx", True):  # use onnxruntime
                 self.splitter = WtP(self.model, ort_providers=['CUDAExecutionProvider' if cuda else 'CPUExecutionProvider'])
             else:  # pytorch needed

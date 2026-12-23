@@ -2,6 +2,7 @@ from typing import Iterable, Optional, List, Dict
 
 import requests
 from ovos_document_chunkers.base import AbstractTextDocumentChunker
+from ovos_document_chunkers.files._textract import read_text
 
 
 class PDFSentenceSplitter(AbstractTextDocumentChunker):
@@ -105,14 +106,13 @@ def parse_pdf(path: str,
         response = requests.get(path)
         response.raise_for_status()  # Raise an error for bad status codes
         path = response.text
-    import textract
 
     # Default values for bad_words and stop_words
     bad_words = bad_words or []
     # ignore in word count
     stop_words = stop_words or []
 
-    text = textract.process(path, extension='pdf', encoding='utf-8').decode("utf-8")
+    text = read_text(path, 'pdf')
 
     for chunk in text.split("\n\n"):
         words = [w for w in chunk.split() if w.lower() not in stop_words and len(w) > 3]
