@@ -1,7 +1,14 @@
+import re
+import zipfile
 from typing import Iterable, Optional, List, Dict
+from xml.etree import ElementTree
 
 import requests
 from ovos_document_chunkers.base import AbstractTextDocumentChunker
+
+# WordprocessingML elements that become text, besides the text runs
+_WML = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_BREAKS = {f"{_WML}p": "\n\n", f"{_WML}br": "\n", f"{_WML}cr": "\n", f"{_WML}tab": "\t"}
 
 
 class DOCxSentenceSplitter(AbstractTextDocumentChunker):
@@ -77,6 +84,20 @@ class DOCxParagraphSplitter(AbstractTextDocumentChunker):
             yield chunk
 
 
+def read_docx(path: str) -> str:
+    """Return the text of the headers, the body and the footers, one blank line before each paragraph."""
+    with zipfile.ZipFile(path) as docx:
+        names = docx.namelist()
+        parts = [n for n in names if re.match(r"word/header\d*\.xml", n)]
+        parts.append("word/document.xml")
+        parts += [n for n in names if re.match(r"word/footer\d*\.xml", n)]
+        text = ""
+        for part in parts:
+            for node in ElementTree.fromstring(docx.read(part)).iter():
+                text += (node.text or "") if node.tag == f"{_WML}t" else _BREAKS.get(node.tag, "")
+    return text.strip()
+
+
 def parse_docx(path: str,
                bad_words: Optional[List[str]] = None,
                stop_words: Optional[List[str]] = None,
@@ -105,14 +126,13 @@ def parse_docx(path: str,
         response = requests.get(path)
         response.raise_for_status()  # Raise an error for bad status codes
         path = response.text
-    import textract
 
     # Default values for bad_words and stop_words
     bad_words = bad_words or []
     # ignore in word count
     stop_words = stop_words or []
 
-    text = textract.process(path, extension='docx', encoding='utf-8').decode("utf-8")
+    text = read_docx(path)
 
     for chunk in text.split("\n\n"):
         words = [w for w in chunk.split() if w.lower() not in stop_words and len(w) > 3]
