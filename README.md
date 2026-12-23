@@ -198,6 +198,21 @@ for paragraph in paragraphs:
     print(paragraph)
 ```
 
+#### Short paragraphs and lines
+
+The PDF, doc and docx splitters leave out short text, such as page numbers. Two config keys set the limits:
+
+| Key | Default | What it leaves out |
+| :--- | :--- | :--- |
+| `min_words` | 5 | A paragraph with fewer words of four or more letters |
+| `min_line_words` | 4 | A line with fewer words. Only the sentence splitters read it |
+
+This example keeps each paragraph:
+
+```python
+paragraph_splitter = PDFParagraphSplitter({"min_words": 0})
+```
+
 ## Related Projects
 
 - [OpenVoiceOS/ovos-rag-solver](https://github.com/TigreGotico/ovos-rag-solver) &mdash; a retrieval-augmented generation solver that consumes chunked documents.
