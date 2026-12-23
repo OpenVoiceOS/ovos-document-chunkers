@@ -1,7 +1,7 @@
 from typing import Iterable, Optional, List, Dict
 
-import requests
 from ovos_document_chunkers.base import AbstractTextDocumentChunker
+from ovos_document_chunkers.files._download import local_file
 
 
 class PDFSentenceSplitter(AbstractTextDocumentChunker):
@@ -106,7 +106,7 @@ def parse_pdf(path: str,
     a minimum word count.
 
     Args:
-        path (str): The file path to the PDF document.
+        path (str): The file path or the URL of the PDF document.
         bad_words (Optional[List[str]]): A list of words that, if found,
                                           will cause the chunk to be discarded.
                                           Defaults to an empty list.
@@ -118,17 +118,13 @@ def parse_pdf(path: str,
     Returns:
         Iterable[str]: An iterable of cleaned text chunks extracted from the PDF.
     """
-    if path.startswith("http"):
-        response = requests.get(path)
-        response.raise_for_status()  # Raise an error for bad status codes
-        path = response.text
-
     # Default values for bad_words and stop_words
     bad_words = bad_words or []
     # ignore in word count
     stop_words = stop_words or []
 
-    text = read_pdf(path)
+    with local_file(path) as file_path:
+        text = read_pdf(file_path)
 
     for chunk in text.split("\n\n"):
         words = [w for w in chunk.split() if w.lower() not in stop_words and len(w) > 3]

@@ -120,7 +120,7 @@ A file splitter reads a document in a given file format, then splits its text in
 #### Example using MarkdownSentenceSplitter
 
 ```python
-from ovos_document_chunkers.text.markdown import MarkdownSentenceSplitter
+from ovos_document_chunkers import MarkdownSentenceSplitter
 import requests
 
 markdown_text = requests.get("https://github.com/OpenVoiceOS/ovos-core/raw/dev/README.md").text
@@ -136,7 +136,7 @@ for sentence in sentences:
 #### Example using MarkdownParagraphSplitter
 
 ```python
-from ovos_document_chunkers.text.markdown import MarkdownParagraphSplitter
+from ovos_document_chunkers import MarkdownParagraphSplitter
 import requests
 
 markdown_text = requests.get("https://github.com/OpenVoiceOS/ovos-core/raw/dev/README.md").text

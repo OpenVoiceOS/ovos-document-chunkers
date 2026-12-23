@@ -3,8 +3,8 @@ import zipfile
 from typing import Iterable, Optional, List, Dict
 from xml.etree import ElementTree
 
-import requests
 from ovos_document_chunkers.base import AbstractTextDocumentChunker
+from ovos_document_chunkers.files._download import local_file
 
 # WordprocessingML elements that become text, besides the text runs
 _WML = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -117,7 +117,7 @@ def parse_docx(path: str,
     a minimum word count.
 
     Args:
-        path (str): The file path to the DOC document.
+        path (str): The file path or the URL of the DOC document.
         bad_words (Optional[List[str]]): A list of words that, if found,
                                           will cause the chunk to be discarded.
                                           Defaults to an empty list.
@@ -129,17 +129,13 @@ def parse_docx(path: str,
     Returns:
         Iterable[str]: An iterable of cleaned text chunks extracted from the DOC.
     """
-    if path.startswith("http"):
-        response = requests.get(path)
-        response.raise_for_status()  # Raise an error for bad status codes
-        path = response.text
-
     # Default values for bad_words and stop_words
     bad_words = bad_words or []
     # ignore in word count
     stop_words = stop_words or []
 
-    text = read_docx(path)
+    with local_file(path) as file_path:
+        text = read_docx(file_path)
 
     for chunk in text.split("\n\n"):
         words = [w for w in chunk.split() if w.lower() not in stop_words and len(w) > 3]
