@@ -1,4 +1,5 @@
 """The PDF, doc and docx splitters read a document from a URL, here from a server on this machine."""
+import sys
 import tempfile
 import threading
 import time
@@ -51,6 +52,11 @@ def site(tmp_path, monkeypatch):
                                             (DOCxParagraphSplitter, "sample.docx")])
 def test_url(site, splitter, name):
     assert list(splitter().chunk(f"{site}/{name}")) == [SENTENCE]
+
+
+def test_url_of_a_pdf_needs_no_textract(site, monkeypatch):
+    monkeypatch.setitem(sys.modules, "textract", None)
+    assert list(PDFParagraphSplitter().chunk(f"{site}/sample.pdf")) == [SENTENCE]
 
 
 def test_url_of_a_doc_gives_antiword_the_same_bytes(site, tmp_path, monkeypatch):

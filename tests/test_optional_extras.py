@@ -18,11 +18,12 @@ WML = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 
 @pytest.fixture
 def no_extras(monkeypatch):
-    """Importing either package fails, as on an install without the extras."""
-    for name in [m for m in sys.modules if re.match(r"(textract|wtpsplit)(\.|$)", m)]:
+    """Importing any of the packages fails, as on an install without the extras."""
+    for name in [m for m in sys.modules if re.match(r"(textract|wtpsplit|pdfminer|ovos_document_chunkers\.files\._pdfminer)(\.|$)", m)]:
         monkeypatch.delitem(sys.modules, name)
     monkeypatch.setitem(sys.modules, "textract", None)
     monkeypatch.setitem(sys.modules, "wtpsplit", None)
+    monkeypatch.setitem(sys.modules, "pdfminer", None)
 
 
 @pytest.fixture
@@ -68,8 +69,8 @@ def test_default_requirements_leave_out_the_copyleft_trees():
         for extra in ("pdf", "doc", "wtpsplit"):
             if requirement.marker and requirement.marker.evaluate({"extra": extra}):
                 extras[extra] = requirement.name
-    assert not default & {"textract-py3", "wtpsplit"}
-    assert extras == {"pdf": "textract-py3", "doc": "textract-py3", "wtpsplit": "wtpsplit"}
+    assert not default & {"textract-py3", "wtpsplit", "pdfminer.six"}
+    assert extras == {"pdf": "pdfminer.six", "doc": "textract-py3", "wtpsplit": "wtpsplit"}
 
 
 def test_formats_of_the_default_install(no_extras, docx):
@@ -110,8 +111,8 @@ def test_given_model_needs_no_extra(no_extras, splitter):
     assert list(splitter(splitter=Model()).chunk("one|two")) == ["one", "two"]
 
 
-def test_pdf_extra_reads_a_pdf(tmp_path):
-    """textract runs ``pdftotext`` when it is installed, and pdfminer when it is not."""
+def test_pdf_extra_reads_a_pdf_without_textract(tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "textract", None)
     path = make_pdf(tmp_path / "sample.pdf", SENTENCE)
     assert list(PDFParagraphSplitter().chunk(path)) == [SENTENCE]
 

@@ -2,7 +2,6 @@ from typing import Iterable, Optional, List, Dict
 
 from ovos_document_chunkers.base import AbstractTextDocumentChunker
 from ovos_document_chunkers.files._download import local_file
-from ovos_document_chunkers.files._textract import read_text
 
 
 class PDFSentenceSplitter(AbstractTextDocumentChunker):
@@ -85,6 +84,16 @@ class PDFParagraphSplitter(AbstractTextDocumentChunker):
             yield chunk
 
 
+def read_pdf(path: str) -> str:
+    """Extract the text of a PDF with pdfminer.six."""
+    try:
+        from ovos_document_chunkers.files._pdfminer import read_text
+    except ImportError as e:
+        raise ImportError("Reading .pdf files needs an optional package. Install it with: "
+                          "pip install 'ovos-document-chunkers[pdf]'") from e
+    return read_text(path)
+
+
 def parse_pdf(path: str,
               bad_words: Optional[List[str]] = None,
               stop_words: Optional[List[str]] = None,
@@ -115,7 +124,7 @@ def parse_pdf(path: str,
     stop_words = stop_words or []
 
     with local_file(path) as file_path:
-        text = read_text(file_path, 'pdf')
+        text = read_pdf(file_path)
 
     for chunk in text.split("\n\n"):
         words = [w for w in chunk.split() if w.lower() not in stop_words and len(w) > 3]
