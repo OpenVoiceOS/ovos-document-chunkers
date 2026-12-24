@@ -29,7 +29,7 @@ GLYPH_FORMS = re.compile("[\ufb1d-\ufdff\ufe70-\ufefc]+")
 
 def read_text(path: str) -> str:
     """Return the text of a PDF with an empty line between two text blocks."""
-    text = "\n".join("".join(map(_line_text, block)) for page in _pages(path) for block in _text_blocks(page))
+    text = "\n".join(_block_text(block) for page in _pages(path) for block in _text_blocks(page))
     # a word that is hyphenated at the end of a line becomes whole again
     return re.sub(r"(?<=[^\W\d_])-\n([^\W\d_]\S*) ?",
                   lambda m: f"{m[1]}\n" if m[1][0].islower() else m[0], text)
@@ -106,20 +106,36 @@ def _text_blocks(container: LTLayoutContainer) -> Iterator[LTTextBox]:
             yield from _text_blocks(item)
 
 
-def _line_text(line: LTTextLine) -> str:
-    """Return a line in reading order.
+def _block_text(block: LTTextBox) -> str:
+    """Return the lines of a text block in reading order.
 
     pdfminer returns the letters from left to right, which turns Arabic and Hebrew around.
     """
+    text = block.get_text()
+    types = [unicodedata.bidirectional(c) for c in text]
+    if not {"R", "AL"} & set(types):
+        return text
+    # words and not letters, because Hebrew and Arabic words are shorter: they have no letters for short vowels
+    words = re.findall("L+|R+", "".join(CLASSES.get(t, " ") for t in types if t != "NSM"))
+    rtl = 2 * sum(word[0] == "R" for word in words) >= len(words)
+    return "".join(_line_text(line, rtl, "AL" in types) for line in block)
+
+
+def _line_text(line: LTTextLine, rtl_block: bool, arabic_block: bool) -> str:
     text = line.get_text()
     types = {unicodedata.bidirectional(c) for c in text}
-    if not types & {"R", "AL"}:
-        return text
+    if types & {"R", "AL"}:
+        rtl, arabic = rtl_block or "L" not in types, "AL" in types
+    else:
+        # a full stop at the right end only shows a left-to-right line, such as a quotation
+        rtl, arabic = rtl_block and not re.fullmatch(r"[^.,:;!?].*[.,:;!?]\s*", text), arabic_block
+        if not rtl:
+            return text
     letters = _letters(line)
-    of_types = CLASSES_OF_ARABIC if "AL" in types else CLASSES
+    of_types = CLASSES_OF_ARABIC if arabic else CLASSES
     classes = "".join(CLASSES_OF_SIGNS.get(c) or of_types.get(unicodedata.bidirectional(c[0]), " ")
                       for c in letters)
-    if classes.count("R") >= classes.count("L"):
+    if rtl:
         letters = _turned(letters, classes)
     else:
         for run in RTL_RUN.finditer(classes):
