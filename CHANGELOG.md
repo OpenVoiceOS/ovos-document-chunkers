@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.1a1](https://github.com/OpenVoiceOS/ovos-document-chunkers/tree/2.0.1a1) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-document-chunkers/compare/2.0.0a1...2.0.1a1)
+
+**Merged pull requests:**
+
+- fix: the text block gives the direction of right-to-left lines in a PDF [\#38](https://github.com/OpenVoiceOS/ovos-document-chunkers/pull/38) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [2.0.0a1](https://github.com/OpenVoiceOS/ovos-document-chunkers/tree/2.0.0a1) (2026-12-24)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-document-chunkers/compare/1.1.2a1...2.0.0a1)
@@ -91,6 +99,34 @@
 **Merged pull requests:**
 
 - fix: better error handling [\#9](https://github.com/OpenVoiceOS/ovos-document-chunkers/pull/9) ([JarbasAl](https://github.com/JarbasAl))
+
+## [0.1.1](https://github.com/OpenVoiceOS/ovos-document-chunkers/tree/0.1.1) (2025-07-13)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-document-chunkers/compare/0.1.1a1...0.1.1)
+
+**Merged pull requests:**
+
+- Release 0.1.1a1 [\#7](https://github.com/OpenVoiceOS/ovos-document-chunkers/pull/7) ([github-actions[bot]](https://github.com/apps/github-actions))
+
+## [0.1.1a1](https://github.com/OpenVoiceOS/ovos-document-chunkers/tree/0.1.1a1) (2025-07-13)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-document-chunkers/compare/0.1.0...0.1.1a1)
+
+## [0.1.0](https://github.com/OpenVoiceOS/ovos-document-chunkers/tree/0.1.0) (2025-02-06)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-document-chunkers/compare/86abde343f1d3157edc7ea9a9b1a1d106636cdbe...0.1.0)
+
+**Implemented enhancements:**
+
+- feat/support urls [\#5](https://github.com/OpenVoiceOS/ovos-document-chunkers/pull/5) ([JarbasAl](https://github.com/JarbasAl))
+- feat/doc+docx [\#4](https://github.com/OpenVoiceOS/ovos-document-chunkers/pull/4) ([JarbasAl](https://github.com/JarbasAl))
+- feat/pdf\_parser [\#3](https://github.com/OpenVoiceOS/ovos-document-chunkers/pull/3) ([JarbasAl](https://github.com/JarbasAl))
+- feat/html parser [\#2](https://github.com/OpenVoiceOS/ovos-document-chunkers/pull/2) ([JarbasAl](https://github.com/JarbasAl))
+- feat/markdown\_parser+docstrs [\#1](https://github.com/OpenVoiceOS/ovos-document-chunkers/pull/1) ([JarbasAl](https://github.com/JarbasAl))
+
+**Merged pull requests:**
+
+- feat:semver [\#6](https://github.com/OpenVoiceOS/ovos-document-chunkers/pull/6) ([JarbasAl](https://github.com/JarbasAl))
 
 
 
