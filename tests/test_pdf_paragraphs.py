@@ -36,11 +36,11 @@ def lines(x, y, texts):
     return "\n".join(f"BT /F1 11 Tf {x} {y - 13 * i} Td ({t}) Tj ET" for i, t in enumerate(texts))
 
 
-def drawn(shown):
-    """One line of glyphs, in the order in which they stand on the page from left to right."""
-    glyphs = "".join(sorted(set(shown)))
-    codes = "".join(f"{glyphs.index(c) + 1:02x}" for c in shown)
-    return f"BT /F2 12 Tf 72 700 Td <{codes}> Tj ET", glyphs
+def drawn(*shown):
+    """Lines of glyphs, each in the order in which they stand on the page from left to right."""
+    glyphs = "".join(sorted(set("".join(shown))))
+    codes = ["".join(f"{glyphs.index(c) + 1:02x}" for c in line) for line in shown]
+    return "\n".join(f"BT /F2 12 Tf 72 {700 - 13 * i} Td <{line}> Tj ET" for i, line in enumerate(codes)), glyphs
 
 
 @pytest.mark.parametrize("as_figure", [False, True])
@@ -109,6 +109,41 @@ def test_right_to_left_text_is_in_reading_order(tmp_path, shown, read):
     content, glyphs = drawn(shown)
     path = write_pdf(tmp_path / "a.pdf", content, glyphs=glyphs)
     assert list(PDFParagraphSplitter({"min_words": 0}).chunk(path)) == [read]
+
+
+@pytest.mark.parametrize("shown, read", [
+    # one line with more Latin letters than Hebrew letters
+    ([".iOS 17-ב לעופ iPhone 15 Pro לש V8 עונמה"], "המנוע V8 של iPhone 15 Pro פועל ב-iOS 17."),
+    # more Latin words than Hebrew words in the first line, but not in the block
+    (["Android Studio Koala לש השדחה הסרגה", "םיבשחמה לכב תדבוע"],
+     "הגרסה החדשה של Android Studio Koala\nעובדת בכל המחשבים"),
+    (["Google Chrome Beta Android םע", ".דבלב םישדח םיבשחמב תדבוע הנכותה"],
+     "עם Google Chrome Beta Android\nהתוכנה עובדת במחשבים חדשים בלבד."),
+    # lines without a right-to-left letter
+    (["ماع يف ةنيدملا ىلا لصو", ".2025"], "وصل الى المدينة في عام\n2025."),
+    (["םע בטיה דבוע עונמה", ".(iPhone 15)"], "המנוע עובד היטב עם\n(iPhone 15)."),
+    # left-to-right blocks
+    (["The word םולש means peace.", "It is used (daily) since 2024."],
+     "The word שלום means peace.\nIt is used (daily) since 2024."),
+    (["He wrote it in 1939-1945 (abroad).", "2025."], "He wrote it in 1939-1945 (abroad).\n2025."),
+])
+def test_the_text_block_gives_the_direction(tmp_path, shown, read):
+    path = write_pdf(tmp_path / "a.pdf", *drawn(*shown))
+    assert list(PDFParagraphSplitter({"min_words": 0}).chunk(path)) == [read]
+
+
+def test_a_latin_quotation_on_a_right_to_left_page(tmp_path):
+    path = write_pdf(tmp_path / "a.pdf", *drawn(".ןושארה קרפב בתכ רבחמה", "", "",
+                                                "To be, or not to be: that", "is (still) the question.", "", "",
+                                                "הז טפשמ םיריכמ םלוכ"))
+    assert list(PDFParagraphSplitter({"min_words": 0}).chunk(path)) == [
+        "המחבר כתב בפרק הראשון.", "To be, or not to be: that\nis (still) the question.", "כולם מכירים משפט זה"]
+
+
+def test_a_latin_sentence_in_a_right_to_left_block(tmp_path):
+    path = write_pdf(tmp_path / "a.pdf", *drawn(".ןושארה קרפב הזה טפשמה תא בתכ רבחמה", "That is (still) the question."))
+    assert list(PDFParagraphSplitter({"min_words": 0}).chunk(path)) == [
+        "המחבר כתב את המשפט הזה בפרק הראשון.\nThat is (still) the question."]
 
 
 def test_a_glyph_without_a_unicode_value_is_left_out(tmp_path):
