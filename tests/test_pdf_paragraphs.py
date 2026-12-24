@@ -128,20 +128,23 @@ def test_right_to_left_text_is_in_reading_order(tmp_path, shown, read):
     (["He wrote it in 1939-1945 (abroad).", "2025."], "He wrote it in 1939-1945 (abroad).\n2025."),
 ])
 def test_the_text_block_gives_the_direction(tmp_path, shown, read):
-    path = write_pdf(tmp_path / "a.pdf", *drawn(*shown))
+    content, glyphs = drawn(*shown)
+    path = write_pdf(tmp_path / "a.pdf", content, glyphs=glyphs)
     assert list(PDFParagraphSplitter({"min_words": 0}).chunk(path)) == [read]
 
 
 def test_a_latin_quotation_on_a_right_to_left_page(tmp_path):
-    path = write_pdf(tmp_path / "a.pdf", *drawn(".ןושארה קרפב בתכ רבחמה", "", "",
-                                                "To be, or not to be: that", "is (still) the question.", "", "",
-                                                "הז טפשמ םיריכמ םלוכ"))
+    content, glyphs = drawn(".ןושארה קרפב בתכ רבחמה", "", "",
+                            "To be, or not to be: that", "is (still) the question.", "", "",
+                            "הז טפשמ םיריכמ םלוכ")
+    path = write_pdf(tmp_path / "a.pdf", content, glyphs=glyphs)
     assert list(PDFParagraphSplitter({"min_words": 0}).chunk(path)) == [
         "המחבר כתב בפרק הראשון.", "To be, or not to be: that\nis (still) the question.", "כולם מכירים משפט זה"]
 
 
 def test_a_latin_sentence_in_a_right_to_left_block(tmp_path):
-    path = write_pdf(tmp_path / "a.pdf", *drawn(".ןושארה קרפב הזה טפשמה תא בתכ רבחמה", "That is (still) the question."))
+    content, glyphs = drawn(".ןושארה קרפב הזה טפשמה תא בתכ רבחמה", "That is (still) the question.")
+    path = write_pdf(tmp_path / "a.pdf", content, glyphs=glyphs)
     assert list(PDFParagraphSplitter({"min_words": 0}).chunk(path)) == [
         "המחבר כתב את המשפט הזה בפרק הראשון.\nThat is (still) the question."]
 
