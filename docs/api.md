@@ -59,7 +59,10 @@ The SaT and WtP classes raise it when you create them.
 | `min_words` | `5` | `PDFSentenceSplitter`, `PDFParagraphSplitter`, `DOCSentenceSplitter`, `DOCParagraphSplitter`, `DOCxSentenceSplitter`, `DOCxParagraphSplitter` |
 | `min_line_words` | `4` | `PDFSentenceSplitter`, `DOCSentenceSplitter`, `DOCxSentenceSplitter` |
 
-The other classes read no config key.
+The classes that are not in this table read no config key.
+
+The default of `model` applies only to an empty or absent config.
+A config that is not empty must hold `model`, or the class raises a `KeyError`.
 
 ## Base classes
 

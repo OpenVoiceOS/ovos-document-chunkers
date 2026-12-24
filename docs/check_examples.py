@@ -60,6 +60,31 @@ compare("class table of README.md",
         sorted(exported))
 
 
+def pair(label):
+    """The sentence and paragraph class of a row of the README class table."""
+    word = label.split()[-1]
+    prefix = {"expressions": "Regex", "DOCX": "DOCx"}.get(word, word)
+    return [[n for n in [f"{prefix}{kind}Splitter"] if n in exported] for kind in ("Sentence", "Paragraph")]
+
+
+table = rows(README, "| Input | Sentence class | Paragraph class |")
+compare("columns of the class table of README.md",
+        [[names(r[1]), names(r[2])] for r in table],
+        [pair(r[0]) for r in table])
+
+
+def extra_of(name):
+    """The extra cell of a class, as the ImportError messages of the source name the extras."""
+    if name.startswith(("SaT", "WtP")):
+        return "`wtpsplit`"
+    return {"files.pdf": "`pdf`", "files.doc": "`doc`"}.get(modules[name], "none")
+
+
+compare("extra column of docs/api.md",
+        sorted((names(r[0])[0], r[2]) for r in rows(API, "| Class | Module | Extra |")),
+        sorted((name, extra_of(name)) for name in exported))
+
+
 def config_keys(name):
     """Config keys that a class reads itself, through a base class or through the splitter it builds."""
     node, keys, fallback = classes[name], {}, {}

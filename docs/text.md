@@ -77,10 +77,21 @@ python -c "from pysbd.languages import LANGUAGE_CODES; print(*sorted(LANGUAGE_CO
 ## SaT and WtP
 
 SaT (Segment any Text) and WtP (Where's the Point) are neural models.
-The `wtpsplit` library runs them. Install the `wtpsplit` extra first:
+The [wtpsplit page](https://pypi.org/project/wtpsplit/) gives 85 languages for SaT and has the table of supported languages.
+Portuguese (`pt`) and Bengali (`bn`) are in the table.
+Of the OpenVoiceOS leader languages, only `kab` and `mwr` are not in the table.
+
+The `wtpsplit` library runs the two kinds of model. Install the `wtpsplit` extra first:
 
 ```bash
 uv pip install --prerelease=allow "ovos-document-chunkers[wtpsplit]" torch
+```
+
+The WtP models with `bert` in their name run on `onnxruntime` by default.
+Install it also for these models:
+
+```bash
+uv pip install onnxruntime
 ```
 
 ![The figure shows SaT as it splits a speech transcript, mixed German and English text, and song lyrics into sentences.](../img.png)
@@ -106,6 +117,12 @@ An unknown model name fails an `assert`.
 ### SaT models
 
 `sat-1l`, `sat-3l`, `sat-3l-sm`, `sat-3l-lora`, `sat-6l`, `sat-6l-sm`, `sat-9l`, `sat-9l-sm`, `sat-12l`, `sat-12l-sm`, `sat-12l-lora`
+
+The class accepts these names.
+The [wtpsplit model table](https://pypi.org/project/wtpsplit/) does not list `sat-9l-sm`.
+The names that end in `-lora` are modules for `sat-3l` and `sat-12l`.
+`wtpsplit` loads such a module with its `style_or_domain` and `language` arguments, which the class does not set.
+To use one, load the model yourself and pass it as `splitter`.
 
 ### WtP models
 
@@ -143,7 +160,7 @@ splitter = SaTSentenceSplitter(splitter=model)
 
 ## References
 
-- Frohmann, M., Sterner, I., Vulić, I., Minixhofer, B., and Schedl, M. (2024). Segment Any Text. [arXiv:2406.16678](https://arxiv.org/abs/2406.16678).
+- Frohmann, M., Sterner, I., Vulić, I., Minixhofer, B., and Schedl, M. (2024). Segment Any Text: A Universal Approach for Robust, Efficient and Adaptable Sentence Segmentation. [arXiv:2406.16678](https://arxiv.org/abs/2406.16678).
 - Minixhofer, B., Pfeiffer, J., and Vulić, I. (2023). Where's the Point? Self-Supervised Multilingual Punctuation-Agnostic Sentence Segmentation. [ACL 2023](https://aclanthology.org/2023.acl-long.398/), DOI 10.18653/v1/2023.acl-long.398.
 - Sadvilkar, N., and Neumann, M. (2020). PySBD: Pragmatic Sentence Boundary Disambiguation. [arXiv:2010.09657](https://arxiv.org/abs/2010.09657).
 

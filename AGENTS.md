@@ -37,12 +37,13 @@ No workflow runs a linter or `docs/check_examples.py`.
 - `test_optional_extras.py`: `textract-py3`, `wtpsplit` and `pdfminer.six` stay out of the default requirements.
   A missing extra raises an `ImportError` that names it.
 - `test_short_text.py`: the default limits are 5 (`min_words`) and 4 (`min_line_words`).
-  A splitter never gives an empty paragraph.
+  The PDF, DOC and DOCX splitters never give an empty paragraph.
 - `test_url_documents.py`: a URL download leaves no temporary file, and an error status or a time limit raises.
 - `test_pdf_paragraphs.py`: the paragraphs and the reading order of drawn PDF files.
 
 ## Release
 
 - Pull requests go to `dev`. A merge runs `release_workflow.yml`, which publishes a prerelease.
+  A merge that changes only documentation publishes nothing.
 - The workflow writes `ovos_document_chunkers/version.py`. Do not edit it.
 - A push to `master` runs `publish_stable.yml`.

@@ -44,11 +44,13 @@ An item starts with the headings that lead to the section, each after ` - `. An 
 
 A section with `<details>` blocks gives one item for each part.
 
-`MarkdownSentenceSplitter` gives the lines of each section, one at a time, without empty lines.
+`MarkdownSentenceSplitter` gives the lines of each section, one at a time.
+It leaves out empty lines, but a line of only spaces in a code block gives an empty string.
 
 Only headings that start with `#` make a section. The splitters leave out this text:
 
 - all of a document that has no `#` heading
+- all of a document where a heading underlined with `=` (level 1) or `-` (level 2) has a higher level than each `#` heading
 - the text before the first heading of the highest level that the document uses
 - the text between a heading and its first subheading one level below
 - a section that starts with a list
@@ -116,7 +118,7 @@ splitter = DOCxParagraphSplitter({"min_words": 0})
 
 ## Sentences from a document
 
-The sentence classes for PDF, DOC and DOCX give lines, not sentences.
+The sentence classes for Markdown, PDF, DOC and DOCX give lines, not sentences.
 To get sentences, join the lines of each paragraph and use a [text splitter](text.md):
 
 ```python

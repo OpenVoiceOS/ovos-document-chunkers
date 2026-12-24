@@ -40,7 +40,7 @@ A splitter without its extra raises an `ImportError` that names the extra.
 The `pdf` extra installs `pdfminer.six`, which has an MIT license.
 The `doc` extra installs `textract-py3`, which brings GPL and LGPL packages (`extract-msg`, `pcodedmp`, `rtfde`).
 The `wtpsplit` extra brings an LGPL package (`mosestokenizer`).
-The `wtpsplit` package does not list `torch` or `onnxruntime` as a requirement.
+The default requirements of `wtpsplit` do not include `torch` or `onnxruntime`.
 
 ## Examples
 
