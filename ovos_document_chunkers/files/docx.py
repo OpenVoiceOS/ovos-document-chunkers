@@ -1,7 +1,14 @@
+import re
+import zipfile
 from typing import Iterable, Optional, List, Dict
+from xml.etree import ElementTree
 
-import requests
 from ovos_document_chunkers.base import AbstractTextDocumentChunker
+from ovos_document_chunkers.files._download import local_file
+
+# WordprocessingML elements that become text, besides the text runs
+_WML = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_BREAKS = {f"{_WML}p": "\n\n", f"{_WML}br": "\n", f"{_WML}cr": "\n", f"{_WML}tab": "\t"}
 
 
 class DOCxSentenceSplitter(AbstractTextDocumentChunker):
@@ -12,6 +19,10 @@ class DOCxSentenceSplitter(AbstractTextDocumentChunker):
 
     Attributes:
         config (Dict): Configuration dictionary for the splitter.
+                       ``min_words`` (default 5): a paragraph with fewer words
+                       of four or more letters is left out. 0 keeps each paragraph.
+                       ``min_line_words`` (default 4): a line with fewer words
+                       is left out.
     """
 
     def __init__(self, config: Optional[Dict] = None):
@@ -36,9 +47,10 @@ class DOCxSentenceSplitter(AbstractTextDocumentChunker):
         Returns:
             Iterable[str]: An iterable of sentences that are derived from the DOC text.
         """
+        min_line_words = self.config.get("min_line_words", 4)
         for chunk in self.splitter.chunk(data):
             for p in chunk.split("\n"):
-                if len(p.split()) > 3:
+                if p.strip() and len(p.split()) >= min_line_words:
                     yield p.strip()
 
 
@@ -50,6 +62,8 @@ class DOCxParagraphSplitter(AbstractTextDocumentChunker):
 
     Attributes:
         config (Dict): Configuration dictionary for the splitter.
+                       ``min_words`` (default 5): a paragraph with fewer words
+                       of four or more letters is left out. 0 keeps each paragraph.
     """
 
     def __init__(self, config: Optional[Dict] = None):
@@ -73,8 +87,22 @@ class DOCxParagraphSplitter(AbstractTextDocumentChunker):
         Returns:
             Iterable[str]: An iterable of paragraphs extracted from the DOC text.
         """
-        for chunk in parse_docx(data):
+        for chunk in parse_docx(data, min_words=self.config.get("min_words", 5)):
             yield chunk
+
+
+def read_docx(path: str) -> str:
+    """Return the text of the headers, the body and the footers, one blank line before each paragraph."""
+    with zipfile.ZipFile(path) as docx:
+        names = docx.namelist()
+        parts = [n for n in names if re.match(r"word/header\d*\.xml", n)]
+        parts.append("word/document.xml")
+        parts += [n for n in names if re.match(r"word/footer\d*\.xml", n)]
+        text = ""
+        for part in parts:
+            for node in ElementTree.fromstring(docx.read(part)).iter():
+                text += (node.text or "") if node.tag == f"{_WML}t" else _BREAKS.get(node.tag, "")
+    return text.strip()
 
 
 def parse_docx(path: str,
@@ -89,37 +117,32 @@ def parse_docx(path: str,
     a minimum word count.
 
     Args:
-        path (str): The file path to the DOC document.
+        path (str): The file path or the URL of the DOC document.
         bad_words (Optional[List[str]]): A list of words that, if found,
                                           will cause the chunk to be discarded.
                                           Defaults to an empty list.
         stop_words (Optional[List[str]]): A list of words to ignore in the word count.
                                            Defaults to an empty list.
-        min_words (int): The minimum number of words a chunk must contain
-                         to be yielded. Defaults to 5.
+        min_words (int): The minimum number of words of four or more letters
+                         a chunk must contain to be yielded. Defaults to 5.
 
     Returns:
         Iterable[str]: An iterable of cleaned text chunks extracted from the DOC.
     """
-    if path.startswith("http"):
-        response = requests.get(path)
-        response.raise_for_status()  # Raise an error for bad status codes
-        path = response.text
-    import textract
-
     # Default values for bad_words and stop_words
     bad_words = bad_words or []
     # ignore in word count
     stop_words = stop_words or []
 
-    text = textract.process(path, extension='docx', encoding='utf-8').decode("utf-8")
+    with local_file(path) as file_path:
+        text = read_docx(file_path)
 
     for chunk in text.split("\n\n"):
         words = [w for w in chunk.split() if w.lower() not in stop_words and len(w) > 3]
         lnorm = " ".join(words)
         if any([w in chunk.lower() for w in bad_words]):
             continue
-        elif len(lnorm.split()) < min_words:
+        elif not chunk.strip() or len(lnorm.split()) < min_words:
             continue
         yield chunk.strip()
 

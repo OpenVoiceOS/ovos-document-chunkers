@@ -1,7 +1,7 @@
 from typing import Iterable, Optional, List, Dict
 
-import requests
 from ovos_document_chunkers.base import AbstractTextDocumentChunker
+from ovos_document_chunkers.files._download import local_file
 
 
 class PDFSentenceSplitter(AbstractTextDocumentChunker):
@@ -12,6 +12,10 @@ class PDFSentenceSplitter(AbstractTextDocumentChunker):
 
     Attributes:
         config (Dict): Configuration dictionary for the splitter.
+                       ``min_words`` (default 5): a paragraph with fewer words
+                       of four or more letters is left out. 0 keeps each paragraph.
+                       ``min_line_words`` (default 4): a line with fewer words
+                       is left out.
     """
 
     def __init__(self, config: Optional[Dict] = None):
@@ -36,9 +40,10 @@ class PDFSentenceSplitter(AbstractTextDocumentChunker):
         Returns:
             Iterable[str]: An iterable of sentences that are derived from the PDF text.
         """
+        min_line_words = self.config.get("min_line_words", 4)
         for chunk in self.splitter.chunk(data):
             for p in chunk.split("\n"):
-                if len(p.split()) > 3:
+                if p.strip() and len(p.split()) >= min_line_words:
                     yield p.strip()
 
 
@@ -50,6 +55,8 @@ class PDFParagraphSplitter(AbstractTextDocumentChunker):
 
     Attributes:
         config (Dict): Configuration dictionary for the splitter.
+                       ``min_words`` (default 5): a paragraph with fewer words
+                       of four or more letters is left out. 0 keeps each paragraph.
     """
 
     def __init__(self, config: Optional[Dict] = None):
@@ -73,8 +80,18 @@ class PDFParagraphSplitter(AbstractTextDocumentChunker):
         Returns:
             Iterable[str]: An iterable of paragraphs extracted from the PDF text.
         """
-        for chunk in parse_pdf(data):
+        for chunk in parse_pdf(data, min_words=self.config.get("min_words", 5)):
             yield chunk
+
+
+def read_pdf(path: str) -> str:
+    """Extract the text of a PDF with pdfminer.six."""
+    try:
+        from ovos_document_chunkers.files._pdfminer import read_text
+    except ImportError as e:
+        raise ImportError("Reading .pdf files needs an optional package. Install it with: "
+                          "pip install 'ovos-document-chunkers[pdf]'") from e
+    return read_text(path)
 
 
 def parse_pdf(path: str,
@@ -89,37 +106,32 @@ def parse_pdf(path: str,
     a minimum word count.
 
     Args:
-        path (str): The file path to the PDF document.
+        path (str): The file path or the URL of the PDF document.
         bad_words (Optional[List[str]]): A list of words that, if found,
                                           will cause the chunk to be discarded.
                                           Defaults to an empty list.
         stop_words (Optional[List[str]]): A list of words to ignore in the word count.
                                            Defaults to an empty list.
-        min_words (int): The minimum number of words a chunk must contain
-                         to be yielded. Defaults to 5.
+        min_words (int): The minimum number of words of four or more letters
+                         a chunk must contain to be yielded. Defaults to 5.
 
     Returns:
         Iterable[str]: An iterable of cleaned text chunks extracted from the PDF.
     """
-    if path.startswith("http"):
-        response = requests.get(path)
-        response.raise_for_status()  # Raise an error for bad status codes
-        path = response.text
-    import textract
-
     # Default values for bad_words and stop_words
     bad_words = bad_words or []
     # ignore in word count
     stop_words = stop_words or []
 
-    text = textract.process(path, extension='pdf', encoding='utf-8').decode("utf-8")
+    with local_file(path) as file_path:
+        text = read_pdf(file_path)
 
     for chunk in text.split("\n\n"):
         words = [w for w in chunk.split() if w.lower() not in stop_words and len(w) > 3]
         lnorm = " ".join(words)
         if any([w in chunk.lower() for w in bad_words]):
             continue
-        elif len(lnorm.split()) < min_words:
+        elif not chunk.strip() or len(lnorm.split()) < min_words:
             continue
         yield chunk.strip()
 
