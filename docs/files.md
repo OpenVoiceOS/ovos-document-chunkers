@@ -84,7 +84,7 @@ These are the limits of the HTML splitters:
 
 The DOCX splitters are in the default install.
 They read the headers, then the body, then the footers.
-`DOCxParagraphSplitter` gives one item for each Word paragraph. A line break in a paragraph stays in the item.
+`DOCxParagraphSplitter` gives one item for each Word paragraph. A single line break in a paragraph stays in the item. Two line breaks in a row start another item.
 
 ## DOC
 

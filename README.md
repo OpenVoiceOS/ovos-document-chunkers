@@ -86,6 +86,9 @@ for paragraph in DOCxParagraphSplitter().chunk("report.docx"):
 The sentence classes for Markdown, PDF, DOC and DOCX do not look for sentence ends. They give one line at a time.
 The page [Document files](docs/files.md) shows how to get sentences from these formats.
 
+`SaTParagraphSplitter` gives each paragraph as a list of sentences, and `WtPParagraphSplitter` gives single sentences.
+See [Paragraphs](docs/text.md#paragraphs).
+
 ## Documentation
 
 | Page | What you get there |

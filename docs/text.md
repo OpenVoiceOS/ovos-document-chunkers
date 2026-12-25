@@ -94,6 +94,8 @@ Install it also for these models:
 uv pip install onnxruntime
 ```
 
+For `use_cuda` with these models, install the `onnxruntime-gpu` package in place of `onnxruntime`.
+
 ![The figure shows SaT as it splits a speech transcript, mixed German and English text, and song lyrics into sentences.](../img.png)
 
 ```python
@@ -135,14 +137,14 @@ from ovos_document_chunkers import WtPParagraphSplitter
 
 splitter = WtPParagraphSplitter({"model": "wtp-bert-mini"})
 
-for paragraph in splitter.chunk("This is a paragraph.\n\nThis is another paragraph."):
-    print(paragraph)
+for sentence in splitter.chunk("This is a paragraph.\n\nThis is another paragraph."):
+    print(sentence)
 ```
 
-The two paragraph classes call `wtpsplit` in paragraph mode. The type of each item comes from `wtpsplit`.
+The two paragraph classes call `wtpsplit` in paragraph mode, which gives each paragraph as a list of sentences.
 
-- `SaTParagraphSplitter` does not change an item, so an item can be a list of sentences.
-- `WtPParagraphSplitter` gives the elements of a list one by one, so an item can be a single sentence.
+- `SaTParagraphSplitter` gives these lists, one for each paragraph.
+- `WtPParagraphSplitter` gives the sentences of all the paragraphs one by one. Its output does not show where a paragraph ends.
 
 ### Use a model that you loaded
 

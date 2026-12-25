@@ -39,7 +39,7 @@ Import each class from `ovos_document_chunkers`.
 Each class takes an optional `config` dictionary.
 The SaT and WtP classes also take an optional `splitter` argument, which is a loaded model.
 
-`chunk(data)` gives strings. [SaT and WtP paragraphs](text.md#paragraphs) can give other items.
+`chunk(data)` gives strings. Only `SaTParagraphSplitter` gives lists of strings. See [Paragraphs](text.md#paragraphs).
 
 `PySBDSentenceSplitter` and `HTMLParagraphSplitter` return a list.
 The other classes return a generator. A generator does no work until you read it.
