@@ -45,7 +45,7 @@ The `min_words` and `min_line_words` keys leave out short text. See [Short text]
 
 The library puts Hebrew and Arabic text in reading order.
 
-- The words of the text block give the direction of its lines.
+- The words of the text block give the direction of its lines, with two exceptions. A line with only Hebrew or Arabic letters is always read from right to left. A line with no Hebrew or Arabic letter is read from left to right when it ends with `.`, `,`, `:`, `;`, `!` or `?` on the right. Its left end must have none of these marks.
 - Numbers and left-to-right words keep their order.
 - Brackets turn to match the direction.
 - The glyph forms of Hebrew and Arabic letters become the usual letters.

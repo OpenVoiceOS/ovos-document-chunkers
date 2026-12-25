@@ -47,7 +47,9 @@ A section with `<details>` blocks gives one item for each part.
 `MarkdownSentenceSplitter` gives the lines of each section, one at a time.
 It leaves out empty lines, but a line of only spaces in a code block gives an empty string.
 
-Only headings that start with `#` make a section. The splitters leave out this text:
+Only headings that start with `#` make a section. A heading that skips a level, such as `###` directly under `#`, makes no section when no `##` heading follows under the same `#`. It stays as text in the section above it.
+
+The splitters leave out this text:
 
 - all of a document that has no `#` heading
 - all of a document where a heading underlined with `=` (level 1) or `-` (level 2) has a higher level than each `#` heading
