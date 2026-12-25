@@ -162,7 +162,7 @@ splitter = SaTSentenceSplitter(splitter=model)
 
 ## References
 
-- Frohmann, M., Sterner, I., Vulić, I., Minixhofer, B., and Schedl, M. (2024). Segment Any Text: A Universal Approach for Robust, Efficient and Adaptable Sentence Segmentation. [arXiv:2406.16678](https://arxiv.org/abs/2406.16678).
+- Frohmann, M., Sterner, I., Vulić, I., Minixhofer, B., and Schedl, M. (2024). "Segment Any Text". [arXiv:2406.16678](https://arxiv.org/abs/2406.16678).
 - Minixhofer, B., Pfeiffer, J., and Vulić, I. (2023). Where's the Point? Self-Supervised Multilingual Punctuation-Agnostic Sentence Segmentation. [ACL 2023](https://aclanthology.org/2023.acl-long.398/), DOI 10.18653/v1/2023.acl-long.398.
 - Sadvilkar, N., and Neumann, M. (2020). PySBD: Pragmatic Sentence Boundary Disambiguation. [arXiv:2010.09657](https://arxiv.org/abs/2010.09657).
 
